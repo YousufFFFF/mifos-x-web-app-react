@@ -18,9 +18,39 @@ import { AppBreadCrumbs } from '@/components/custom/breadcrumbs/AppBreadCrumbs'
 import { Button } from '@/components/ui/button'
 import { Plus } from 'lucide-react'
 import { useNavigate } from 'react-router-dom'
+import { useEffect, useState } from 'react'
+import { getConfiguration } from '@/lib/fineract-openapi'
+import {
+  type GetTemplatesResponse,
+  UserGeneratedDocumentsApi,
+} from '@/fineract-api'
+
+const templatesApi = new UserGeneratedDocumentsApi(getConfiguration())
 
 const Templates = () => {
   const navigate = useNavigate()
+  const [templates, setTemplates] = useState<GetTemplatesResponse[]>([])
+  const [loading, setLoading] = useState(true)
+
+  useEffect(() => {
+    const fetchTemplates = async () => {
+      try {
+        const response = await templatesApi.retrieveAll40()
+        setTemplates(
+          Array.isArray(response.data)
+            ? response.data
+            : response.data
+              ? [response.data]
+              : []
+        )
+      } catch (err) {
+        console.error('Failed to fetch templates', err)
+      } finally {
+        setLoading(false)
+      }
+    }
+    fetchTemplates()
+  }, [])
 
   return (
     <div className="min-h-screen px-6 py-10 max-w-7xl mx-auto text-[15px]">
@@ -55,20 +85,43 @@ const Templates = () => {
           </TableHeader>
 
           <TableBody>
-            <TableRow
-              className="cursor-pointer hover:bg-zinc-100 dark:hover:bg-zinc-700 transition-colors text-base"
-              onClick={() => navigate(`//`)}
-            >
-              <TableCell className="px-6 py-4 font-medium text-zinc-800 dark:text-zinc-100">
-                test
-              </TableCell>
-              <TableCell className="px-6 py-4 text-zinc-700 dark:text-zinc-200">
-                test
-              </TableCell>
-              <TableCell className="px-6 py-4 text-zinc-700 dark:text-zinc-200">
-                test
-              </TableCell>
-            </TableRow>
+            {loading ? (
+              <TableRow>
+                <TableCell
+                  colSpan={3}
+                  className="px-6 py-6 text-center text-gray-500 dark:text-gray-400"
+                >
+                  Loading templates...
+                </TableCell>
+              </TableRow>
+            ) : templates.length === 0 ? (
+              <TableRow>
+                <TableCell
+                  colSpan={3}
+                  className="px-6 py-6 text-center text-gray-500 dark:text-gray-400"
+                >
+                  No templates found
+                </TableCell>
+              </TableRow>
+            ) : (
+              templates.map(template => (
+                <TableRow
+                  key={template.id}
+                  className="cursor-pointer hover:bg-zinc-100 dark:hover:bg-zinc-700 transition-colors text-base"
+                  onClick={() => navigate(`/templates/${template.id}`)}
+                >
+                  <TableCell className="px-6 py-4 font-medium text-zinc-800 dark:text-zinc-100">
+                    {template.entity ?? 'N/A'}
+                  </TableCell>
+                  <TableCell className="px-6 py-4 text-zinc-700 dark:text-zinc-200">
+                    {template.type ?? 'N/A'}
+                  </TableCell>
+                  <TableCell className="px-6 py-4 text-zinc-700 dark:text-zinc-200">
+                    {template.name ?? 'N/A'}
+                  </TableCell>
+                </TableRow>
+              ))
+            )}
           </TableBody>
         </Table>
       </div>
